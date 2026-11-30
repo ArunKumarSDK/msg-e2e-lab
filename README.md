@@ -1,5 +1,7 @@
 # msg-e2e-lab
 
+[![tests](https://github.com/ArunKumarSDK/msg-e2e-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/ArunKumarSDK/msg-e2e-lab/actions/workflows/ci.yml)
+
 Mini test-infrastructure project: a tiny chat service (system under test) plus the tooling a test-infra engineer owns.
 
 | Area | Where |
@@ -16,6 +18,11 @@ Mini test-infrastructure project: a tiny chat service (system under test) plus t
 | Shift-left | `docs/` test-plan template + guidelines |
 | AI generation | `ai/generate-spec.md` |
 | Mutation testing | Stryker on `tools/flaky.js` (`npm run mutation`, break at 70%) |
+
+## Report
+![Allure report: 10 passed, 3 quality gates](docs/allure-report.png)
+
+Built as a learning/portfolio lab (with Claude Code). It is not a production system.
 
 ## Run
 ```
@@ -38,7 +45,7 @@ TC-006 broker log == store | TC-007 lag drains | TC-008 broker outage, no loss |
 - Chaos in real mode: toxiproxy disables the Kafka proxy (outage) or adds a latency toxic on Postgres. The `admin` fixture hides the difference, so TC-008/009 are identical in both modes.
 - Auth tokens and room membership stay in app memory in both modes (simplification).
 - Verified locally: memory 10/10; real stack 10/10 (Docker via Colima). k6 on the real stack (50 VUs, 15s): ~2.7k req/s, send p95 32ms, 0% errors; consumer lag built up under load and drained with 66,700 published = 66,700 stored (no loss).
-- Not yet run: the GitHub Actions workflow.
+- CI: the GitHub Actions workflow runs green (2 Playwright shards, k6 load gate, and the real Redpanda + Postgres + toxiproxy stack with chaos tests).
 
 ## At 10B msgs/day (talking points)
 Per-room ordering needs partition-by-room keys; idempotency keys survive retries; consumer-lag SLOs replace "message delivered" polling; load tests run in an isolated environment with canary comparison; chaos runs on a schedule, not ad hoc.
