@@ -22,6 +22,10 @@ Mini test-infrastructure project: a tiny chat service (system under test) plus t
 ## Report
 ![Allure report: 10 passed, 3 quality gates](docs/allure-report.png)
 
+**CI (GitHub Actions):** 2 Playwright shards, k6 load gate and the real Redpanda + Postgres + toxiproxy stack, all green.
+
+![GitHub Actions run: playwright (2 shards), load and real-stack jobs passing](docs/ci-run.png)
+
 Built as a learning/portfolio lab (with Claude Code). It is not a production system.
 
 ## Run
