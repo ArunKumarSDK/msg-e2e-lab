@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Chat</title>
+  </head>
+  <body>
+    <h1 data-testid="header">Chat</h1>
+    <div data-testid="status">connecting</div>
+    <ul data-testid="messages"></ul>
+    <input data-testid="input" />
+    <button data-testid="send">Send</button>
+    <script>
+      const q = new URLSearchParams(location.search);
+      const token = q.get('token');
+      const roomId = q.get('room');
+      const list = document.querySelector('[data-testid=messages]');
+      const status = document.querySelector('[data-testid=status]');
+      const seen = new Set();
+      const add = (m) => {
+        if (seen.has(m.id)) return;
+        seen.add(m.id);
+        const li = document.createElement('li');
+        li.dataset.testid = 'message';
+        li.textContent = `${m.sender}: ${m.text}`;
+        list.appendChild(li);
+      };
+      const headers = { authorization: 'Bearer ' + token, 'content-type': 'application/json' };
+      function connect() {
+        const ws = new WebSocket(`ws://${location.host}/ws?token=${token}`);
+        ws.onopen = async () => {
+          status.textContent = 'online';
+          // catch up on anything missed while offline
+          const r = await fetch(`/rooms/${roomId}/messages`, { headers });
+          (await r.json()).forEach(add);
+        };
+        ws.onmessage = (e) => {
+          const d = JSON.parse(e.data);
+          if (d.message.roomId === roomId) add(d.message);
+        };
+        ws.onclose = () => {
+          status.textContent = 'offline';
+          setTimeout(connect, 500);
+        };
+      }
+      connect();
+      document.querySelector('[data-testid=send]').onclick = async () => {
+        const input = document.querySelector('[data-testid=input]');
+        if (!input.value) return;
+        await fetch('/messages', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ roomId, clientId: crypto.randomUUID(), text: input.value }),
+        });
+        input.value = '';
+      };
+    </script>
+  </body>
+</html>

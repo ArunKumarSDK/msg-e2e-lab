@@ -1,0 +1,37 @@
+{
+  "name": "msg-e2e-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mini test-infrastructure project: Playwright E2E/API/integration/chaos + k6 load against a tiny chat service",
+  "scripts": {
+    "app": "node app/server.js",
+    "seed": "node tools/testdata/seed.js",
+    "test": "playwright test",
+    "test:e2e": "playwright test --project=e2e",
+    "test:api": "playwright test --project=api",
+    "test:integration": "playwright test --project=integration",
+    "test:chaos": "playwright test --project=chaos",
+    "test:smoke": "playwright test --grep @smoke",
+    "report": "playwright show-report",
+    "load": "k6 run --summary-export=test-results/k6-summary.json load/send-message.js",
+    "flaky:report": "node tools/flaky-report.js",
+    "test:unit": "node --test tests/unit/flaky.test.js",
+    "mutation": "stryker run",
+    "allure:generate": "rm -rf allure-results && playwright test; allure generate allure-results --clean",
+    "allure:open": "allure open allure-report",
+    "stack:up": "docker-compose up -d --build --wait",
+    "stack:down": "docker-compose down -v",
+    "test:real": "BASE_URL=http://localhost:3000 TOXIPROXY_URL=http://localhost:8474 playwright test"
+  },
+  "dependencies": {
+    "kafkajs": "^2.2.4",
+    "pg": "^8.23.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@stryker-mutator/core": "^10.1.1",
+    "allure": "^3.33.0",
+    "allure-playwright": "^3.15.0"
+  }
+}

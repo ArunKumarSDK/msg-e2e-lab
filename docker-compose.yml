@@ -1,0 +1,48 @@
+# Isolated, real stack for a test run: app -> toxiproxy -> {redpanda (Kafka API), postgres}
+# The app only talks to dependencies THROUGH toxiproxy, so tests can inject latency or cut a dependency.
+# Redpanda advertises toxiproxy:19092 so Kafka clients keep going through the proxy after metadata fetch.
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    command:
+      - redpanda
+      - start
+      - --smp=1
+      - --memory=512M
+      - --overprovisioned
+      - --node-id=0
+      - --mode=dev-container
+      - --kafka-addr=0.0.0.0:9092
+      - --advertise-kafka-addr=toxiproxy:19092
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 3s
+      retries: 30
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: chat, POSTGRES_PASSWORD: chat, POSTGRES_DB: chat }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chat"]
+      interval: 2s
+      retries: 30
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes: ["./infra/toxiproxy.json:/config/toxiproxy.json:ro"]
+    ports: ["8474:8474"]
+    depends_on: [redpanda, postgres]
+  app:
+    build: .
+    environment:
+      MODE: real
+      KAFKA_BROKERS: toxiproxy:19092
+      DATABASE_URL: postgres://chat:chat@toxiproxy:15432/chat
+    ports: ["3000:3000"]
+    depends_on:
+      redpanda: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      toxiproxy: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 2s
+      retries: 40

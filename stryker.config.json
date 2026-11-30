@@ -1,0 +1,10 @@
+{
+  "mutate": ["tools/flaky.js"],
+  "testRunner": "command",
+  "commandRunner": { "command": "node --test tests/unit/flaky.test.js" },
+  "reporters": ["clear-text", "html", "json"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
+  "thresholds": { "high": 90, "low": 70, "break": 70 },
+  "coverageAnalysis": "off"
+}
